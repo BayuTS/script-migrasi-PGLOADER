@@ -1,0 +1,45 @@
+	
+	LOAD DATABASE
+	     FROM mysql://migrasi:<password>@<ip_address>:3311/db_name
+	     INTO postgresql://migrasi:<password>@<ip_address>:5432/db_name
+	
+	 WITH include drop,
+	      create tables,
+	      create indexes,
+	      reset sequences,
+	      foreign keys,
+	      workers = 8,
+	      concurrency = 1,
+	      multiple readers per thread,
+	      rows per range = 50000,
+	      prefetch rows = 10000,
+	      batch rows = 5000,
+	      on error resume next
+	
+	 SET work_mem to '64MB',
+	     maintenance_work_mem to '512MB',
+	     client_encoding to 'utf8',
+	     search_path to 'public'
+	
+	 CAST
+	     type datetime  to timestamptz drop default drop not null using zero-dates-to-null,
+	     type timestamp to timestamptz drop default drop not null using zero-dates-to-null,
+	     type date      to date        drop default drop not null using zero-dates-to-null,
+	     type tinyint when (= precision 1) to boolean drop typemod using tinyint-to-boolean,
+	     type tinyint  to smallint drop typemod,
+	     type smallint to smallint drop typemod,
+	     type int      to integer  drop typemod,
+	     type bigint   to bigint   drop typemod,
+	     type int when unsigned    to bigint,
+	     type bigint when unsigned to numeric,
+	     type char    to text drop typemod using remove-null-characters,
+	     type varchar to text drop typemod using remove-null-characters,
+	     type text    to text drop typemod using remove-null-characters,
+	     type enum    to text drop typemod using remove-null-characters,
+	     type set     to text drop typemod using remove-null-characters,
+	     type blob    to bytea
+	
+	 BEFORE LOAD DO
+	 $$
+	     SET standard_conforming_strings = on;
+	 $$;
